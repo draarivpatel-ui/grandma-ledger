@@ -446,6 +446,15 @@ test('sharing a copy squeezes the book and brings it back whole', async () => {
   assert.equal(await S.unpack('nonsense', E), null);
 });
 
+test('a squeezed copy that opens too big is refused before it can eat memory', async () => {
+  const S = require('../share.js');
+  const big = JSON.stringify({ v: 1, padding: 'x'.repeat(1024 * 1024) });
+  const stream = new Blob([big]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const packed = 'z1.' + Buffer.from(await new Response(stream).arrayBuffer()).toString('base64url');
+  assert.ok(packed.length < 20000);
+  assert.equal(await S.unpack(packed, E), null);
+});
+
 /* ---------- a stand-in page that really runs app.js ---------- */
 
 class FakeEl {
@@ -457,11 +466,20 @@ class FakeEl {
     this.hidden = false;
     this.disabled = false;
     this.textContent = '';
-    this.innerHTML = '';
     this.attrs = {};
     this.listeners = {};
     this.dataset = {};
     this.classList = { add() {}, remove() {}, contains: () => false };
+    this.boxMemory = new Map();
+    let markup = '';
+    Object.defineProperty(this, 'innerHTML', {
+      get: () => markup,
+      set: (value) => {
+        markup = String(value);
+        this.boxMemory = new Map();
+      }
+    });
+    this.innerHTML = '';
   }
   addEventListener(type, fn) { (this.listeners[type] = this.listeners[type] || []).push(fn); }
   fire(type, extra) { (this.listeners[type] || []).forEach((fn) => fn.call(this, Object.assign({ preventDefault() {}, target: this }, extra))); }
@@ -471,9 +489,11 @@ class FakeEl {
   querySelector() { return this.page.statsEl; }
   querySelectorAll(sel) {
     if (sel === 'input') {
-      return [...this.innerHTML.matchAll(/<input type="checkbox" value="([^"]*)"( checked)?>/g)].map((m) => ({
-        value: m[1].replace(/&amp;/g, '&'), checked: Boolean(m[2])
-      }));
+      return [...this.innerHTML.matchAll(/<input type="checkbox" value="([^"]*)"( checked)?>/g)].map((m) => {
+        const value = m[1].replace(/&amp;/g, '&');
+        if (!this.boxMemory.has(value)) this.boxMemory.set(value, { value, checked: Boolean(m[2]) });
+        return this.boxMemory.get(value);
+      });
     }
     return [];
   }
@@ -676,6 +696,20 @@ test('a name that vanishes from the house is reported, not hidden', async () => 
   assert.match(page.get('settle-list').innerHTML, /hands/);
 });
 
+test('a person named __proto__ keeps checkbox state like anyone else', async () => {
+  const { page } = await boot();
+  const people = page.get('people-input');
+  people.value = '__proto__, Alma, Ben';
+  people.fire('input');
+  const boxes = page.get('exp-sharers').querySelectorAll('input');
+  const victim = boxes.find((box) => box.value === '__proto__');
+  assert.ok(victim);
+  victim.checked = false;
+  people.fire('input');
+  const after = page.get('exp-sharers').querySelectorAll('input').find((box) => box.value === '__proto__');
+  assert.equal(after.checked, false);
+});
+
 test('things can be added to the care card and repeats are named', async () => {
   const { page } = await boot();
   const name = page.get('care-name');
@@ -719,6 +753,17 @@ test('a damaged saved book is ignored instead of breaking the page', async () =>
   vm.runInContext(appSource, vm.createContext(Object.assign(again.context, { window: again.context.window })));
   await new Promise((r) => setImmediate(r));
   assert.match(again.page.get('ingredient-list').innerHTML, /flour/);
+});
+
+test('a saved plant with an impossible watering gap falls back to a safe card', async () => {
+  const made = makePage();
+  made.page.store['two-crayon-book-v1'] = JSON.stringify({
+    care: [{ kind: 'plant', name: 'Fern', everyDays: 99, slots: ['morning'] }]
+  });
+  vm.runInContext(appSource, vm.createContext(Object.assign(made.context, { window: made.context.window })));
+  await new Promise((r) => setImmediate(r));
+  assert.equal(made.page.get('care-conflicts').textContent, '');
+  assert.match(made.page.get('care-card').innerHTML, /Fern/);
 });
 
 test('copying a link puts the whole book on the end of the web address', async () => {

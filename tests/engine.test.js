@@ -357,6 +357,17 @@ test('formatCents prints dollars with commas and two digits of cents', () => {
   assert.equal(E.formatCents(-380), '-$3.80');
 });
 
+test('splitCents rejects impossible shares instead of dropping money', () => {
+  assert.throws(() => E.splitCents(1000, 0, 0), /whole counting numbers/);
+  assert.throws(() => E.splitCents(1000, 1.5, 0), /whole counting numbers/);
+  assert.throws(() => E.splitCents(1000, NaN, 0), /whole counting numbers/);
+  assert.throws(() => E.splitCents(-1000, 2, 0), /whole counting numbers/);
+  assert.throws(() => E.splitCents(Infinity, 2, 0), /whole counting numbers/);
+  assert.throws(() => E.formatCents(NaN), /whole cents/);
+  assert.throws(() => E.formatCents(1.5), /whole cents/);
+  assert.throws(() => E.handoffPieces(-1), /whole cents/);
+});
+
 test('splitCents always adds back to the total', () => {
   assert.deepEqual(E.splitCents(1000, 3, 0), [334, 333, 333]);
   assert.deepEqual(E.splitCents(1000, 3, 1), [333, 334, 333]);
@@ -829,6 +840,17 @@ test('amounts too big to keep exact are refused, never silently wrong', () => {
   assert.equal(parsed.problems.length, 1);
 });
 
+test('exact fractions stay exact near the safe whole-number edge', () => {
+  const m = Number.MAX_SAFE_INTEGER;
+  const a = E.fr(m - 1, m);
+  const b = E.fr(m - 2, m - 1);
+  assert.equal(E.frCmp(a, b), 1);
+  assert.equal(E.frCmp(b, a), -1);
+  assert.equal(E.frEq(a, b), false);
+  assert.deepEqual(E.frSub(E.fr(m - 1, m), E.fr(m - 2, m)), E.fr(1, m));
+  assert.deepEqual(E.frAdd(E.fr(1, m), E.fr(1, m)), E.fr(2, m));
+});
+
 test('a slip of .50 and a trailing dot still read, but an absurd amount is refused', () => {
   assert.equal(E.parseMoneyToCents('.50'), 50);
   assert.equal(E.parseMoneyToCents('.5'), 50);
@@ -836,6 +858,10 @@ test('a slip of .50 and a trailing dot still read, but an absurd amount is refus
   assert.throws(() => E.parseMoneyToCents(''), /could not read that money/);
   assert.throws(() => E.parseMoneyToCents('.'), /could not read that money/);
   assert.throws(() => E.parseMoneyToCents('99999999999999999999'), /too big/);
+  assert.throws(() => E.parseMoneyToCents('1,2'), /could not read that money/);
+  assert.throws(() => E.parseMoneyToCents('1,,234'), /could not read that money/);
+  assert.throws(() => E.parseMoneyToCents('12,34'), /could not read that money/);
+  assert.equal(E.parseMoneyToCents('12,345'), 1234500);
   const result = E.settleHouseholdBills({ people: ['A', 'B'], expenses: [{ payer: 'A', amount: '.50' }] });
   assert.equal(result.totalCents, 50);
 });

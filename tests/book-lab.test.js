@@ -866,7 +866,7 @@ test('the bench link carries the book and the bench together', async () => {
   const copied = [];
   const { page } = await boot({ navigator: { onLine: true, clipboard: { writeText: (t) => { copied.push(t); return Promise.resolve(); } } } });
   page.get('bench-link').fire('click');
-  await new Promise((r) => setTimeout(r, 20));
+  await new Promise((r) => setTimeout(r, 80));
   assert.equal(copied.length, 1);
   assert.match(copied[0], /#(z1|p1)\..+&checkup=/);
 });

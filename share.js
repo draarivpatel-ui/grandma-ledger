@@ -28,11 +28,41 @@
     return bytes;
   }
 
-  function runStream(Stream, bytes) {
+  var MAX_UNPACK_BYTES = 1024 * 1024;
+
+  function collectStream(stream, maxBytes) {
+    var reader = stream.getReader();
+    var chunks = [];
+    var total = 0;
+    function finish() {
+      var out = new Uint8Array(total);
+      var at = 0;
+      chunks.forEach(function (chunk) {
+        out.set(chunk, at);
+        at += chunk.length;
+      });
+      return out;
+    }
+    function tooBig() {
+      var err = new Error('The opened copy is too big.');
+      return reader.cancel().then(function () { throw err; }, function () { throw err; });
+    }
+    function pump() {
+      return reader.read().then(function (part) {
+        if (part.done) return finish();
+        var chunk = part.value instanceof Uint8Array ? part.value : new Uint8Array(part.value);
+        total += chunk.length;
+        if (total > maxBytes) return tooBig();
+        chunks.push(chunk);
+        return pump();
+      });
+    }
+    return pump();
+  }
+
+  function runStream(Stream, bytes, maxBytes) {
     var stream = new Blob([bytes]).stream().pipeThrough(new Stream('deflate-raw'));
-    return new Response(stream).arrayBuffer().then(function (buffer) {
-      return new Uint8Array(buffer);
-    });
+    return collectStream(stream, maxBytes === undefined ? Infinity : maxBytes);
   }
 
   function canSqueeze() {
@@ -59,7 +89,7 @@
     if (s.slice(0, 3) !== 'z1.') return Promise.resolve(engine.unpackState(s));
     if (!canSqueeze()) return Promise.resolve(null);
     return Promise.resolve().then(function () {
-      return runStream(scope.DecompressionStream, base64UrlToBytes(s.slice(3)));
+      return runStream(scope.DecompressionStream, base64UrlToBytes(s.slice(3)), MAX_UNPACK_BYTES);
     }).then(function (bytes) {
       var value = JSON.parse(new TextDecoder().decode(bytes));
       return value !== null && typeof value === 'object' ? value : null;

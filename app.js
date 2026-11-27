@@ -86,7 +86,7 @@
         var item = { kind: c.kind, name: c.name.slice(0, 60) };
         if (typeof c.dose === 'string' && c.dose !== '') item.dose = c.dose.slice(0, 40);
         if (Array.isArray(c.slots)) item.slots = c.slots.filter(function (s) { return E.SLOTS.indexOf(s) >= 0; });
-        if (Number.isInteger(c.everyDays)) item.everyDays = c.everyDays;
+        if (Number.isInteger(c.everyDays) && c.everyDays >= 1 && c.everyDays <= 7) item.everyDays = c.everyDays;
         return item;
       });
     }
@@ -207,7 +207,7 @@
     }).join('');
     if (people.indexOf(keep) >= 0) payer.value = keep;
     var boxes = $('exp-sharers');
-    var checked = {};
+    var checked = Object.create(null);
     boxes.querySelectorAll('input').forEach(function (box) { checked[box.value] = box.checked; });
     boxes.innerHTML = '<legend>Shared by</legend>' + people.map(function (p) {
       var on = Object.prototype.hasOwnProperty.call(checked, p) ? checked[p] : true;

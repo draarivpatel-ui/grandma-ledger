@@ -29,6 +29,38 @@
     return a;
   }
 
+  function bigAbs(x) { return x < BigInt(0) ? -x : x; }
+
+  function bigGcd(a, b) {
+    a = bigAbs(a);
+    b = bigAbs(b);
+    for (var guard = 0; guard < 256 && b !== BigInt(0); guard++) {
+      var t = a % b;
+      a = b;
+      b = t;
+    }
+    return a;
+  }
+
+  function bigToSafeNumber(x) {
+    if (bigAbs(x) > BigInt(Number.MAX_SAFE_INTEGER)) {
+      throw new Error('That amount is too big to keep exact.');
+    }
+    return Number(x);
+  }
+
+  /* Arithmetic is worked out in exact big whole numbers first, then the answer
+     is let back in only when its reduced top and bottom are still safe. */
+  function frBig(n, d) {
+    if (d === BigInt(0)) throw new Error('A fraction cannot have zero on the bottom.');
+    if (d < BigInt(0)) {
+      n = -n;
+      d = -d;
+    }
+    var g = bigGcd(n, d);
+    return { n: bigToSafeNumber(n / g), d: bigToSafeNumber(d / g) };
+  }
+
   function fr(n, d) {
     if (d === undefined) d = 1;
     if (!Number.isInteger(n) || !Number.isInteger(d)) {
@@ -37,29 +69,27 @@
     if (!Number.isSafeInteger(n) || !Number.isSafeInteger(d)) {
       throw new Error('That amount is too big to keep exact.');
     }
-    if (d === 0) throw new Error('A fraction cannot have zero on the bottom.');
-    if (d < 0) {
-      n = -n;
-      d = -d;
-    }
-    var g = gcd(n, d);
-    return { n: n / g, d: d / g };
+    return frBig(BigInt(n), BigInt(d));
   }
 
   function isFraction(x) {
     return x !== null && typeof x === 'object' && Number.isInteger(x.n) && Number.isInteger(x.d);
   }
 
-  function frAdd(a, b) { return fr(a.n * b.d + b.n * a.d, a.d * b.d); }
-  function frSub(a, b) { return fr(a.n * b.d - b.n * a.d, a.d * b.d); }
-  function frMul(a, b) { return fr(a.n * b.n, a.d * b.d); }
+  function frAdd(a, b) {
+    return frBig(BigInt(a.n) * BigInt(b.d) + BigInt(b.n) * BigInt(a.d), BigInt(a.d) * BigInt(b.d));
+  }
+  function frSub(a, b) {
+    return frBig(BigInt(a.n) * BigInt(b.d) - BigInt(b.n) * BigInt(a.d), BigInt(a.d) * BigInt(b.d));
+  }
+  function frMul(a, b) { return frBig(BigInt(a.n) * BigInt(b.n), BigInt(a.d) * BigInt(b.d)); }
   function frDiv(a, b) {
     if (b.n === 0) throw new Error('Cannot divide by zero.');
-    return fr(a.n * b.d, a.d * b.n);
+    return frBig(BigInt(a.n) * BigInt(b.d), BigInt(a.d) * BigInt(b.n));
   }
   function frCmp(a, b) {
-    var left = a.n * b.d;
-    var right = b.n * a.d;
+    var left = BigInt(a.n) * BigInt(b.d);
+    var right = BigInt(b.n) * BigInt(a.d);
     if (left < right) return -1;
     return left > right ? 1 : 0;
   }
@@ -122,8 +152,8 @@
     var bestErr = null;
     for (var i = 0; i < candidates.length; i++) {
       var d = candidates[i];
-      var k = Math.floor((2 * f.n * d + f.d) / (2 * f.d));
-      var cand = fr(k, d);
+      var kBig = (BigInt(2) * BigInt(f.n) * BigInt(d) + BigInt(f.d)) / (BigInt(2) * BigInt(f.d));
+      var cand = fr(bigToSafeNumber(kBig), d);
       var err = frAbs(frSub(f, cand));
       if (best === null || frCmp(err, bestErr) < 0) {
         best = cand;
@@ -395,7 +425,11 @@
   /* ---------- household bills ---------- */
 
   function parseMoneyToCents(input) {
-    var s = String(input).trim().replace(/^\$/, '').replace(/,/g, '');
+    var withCommas = String(input).trim().replace(/^\$/, '');
+    if (withCommas.indexOf(',') >= 0 && !/^\d{1,3}(?:,\d{3})+(?:\.\d{0,2})?$/.test(withCommas)) {
+      throw new Error('I could not read that money amount: ' + String(input).slice(0, 20));
+    }
+    var s = withCommas.replace(/,/g, '');
     var m = /^(\d*)(?:\.(\d{0,2}))?$/.exec(s);
     if (!m || (m[1] === '' && !m[2])) {
       throw new Error('I could not read that money amount: ' + String(input).slice(0, 20));
@@ -406,6 +440,7 @@
   }
 
   function formatCents(cents) {
+    if (!Number.isSafeInteger(cents)) throw new Error('Money here must be whole cents.');
     var abs = Math.abs(cents);
     var dollars = String(Math.floor(abs / 100)).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
     var rest = String(abs % 100);
@@ -416,6 +451,10 @@
   /* Split whole cents so the shares always add back to the total. The extra
      cents start at the given place in the list, so no one always pays them. */
   function splitCents(total, count, start) {
+    if (!Number.isSafeInteger(total) || !Number.isSafeInteger(count) || !Number.isSafeInteger(start) ||
+        count < 1 || total < 0 || start < 0) {
+      throw new Error('Pennies can only be split into whole counting numbers.');
+    }
     var base = Math.floor(total / count);
     var extra = total - base * count;
     var shares = [];
@@ -601,6 +640,7 @@
   ];
 
   function handoffPieces(cents) {
+    if (!Number.isSafeInteger(cents) || cents < 0) throw new Error('Money here must be whole cents.');
     var left = cents;
     var pieces = [];
     HANDOFF_PIECES.forEach(function (piece) {
