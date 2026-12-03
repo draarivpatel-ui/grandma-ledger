@@ -2,7 +2,7 @@
 
 A recipe scaler, a grocery and bill splitter, and a weekly care card for medicine, plants and pantry shelves. It is printed in two colors, works with no internet, borrows no libraries, and is written in plain English.
 
-Live at https://aariv.me/grandma-ledger/
+Live at https://aariv.xyz/grandma-ledger/
 
 It was built to follow four of the demands on Hack Club's Help Grandma Out (https://grandma.hackclub.com/). It is not an official entry. See "About Help Grandma Out" below before anyone treats it as one.
 
