@@ -54,6 +54,7 @@ body {
   font-variant-numeric: tabular-nums;
   overflow-x: clip;
   text-rendering: optimizeLegibility;
+  overflow-wrap: anywhere;
 }
 
 input, button, select, textarea, option { color: var(--ink); }
@@ -787,6 +788,7 @@ table, thead, tbody, tfoot, tr { border-color: currentColor; }
 }
 
 @media (max-width: 36rem) {
+  .tabs a { font-size: clamp(0.8125rem, 4vw, var(--text-sm)); padding-inline: 0.125rem; overflow-wrap: normal; }
   .masthead { flex-wrap: wrap; gap: var(--space-xs); }
   .masthead .btn .btn-text { display: inline; }
   .hero { padding-top: var(--space-lg); padding-bottom: var(--space-lg); }

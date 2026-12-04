@@ -128,6 +128,26 @@ test('the page uses no inline event code and no inline style colors', () => {
   assert.equal(/\bstyle="/.test(html), false);
 });
 
+test('the favicon is an explicit bundled SVG, not a missing favicon.ico', () => {
+  const icon = html.match(/<link\b[^>]*\brel="icon"[^>]*>/)?.[0];
+  assert.ok(icon, 'explicit favicon link');
+  assert.match(icon, /type="image\/svg\+xml"/);
+  const href = icon.match(/href="([^"]+)"/)?.[1];
+  assert.match(href, /^\.\/[a-z0-9/.-]+\.svg$/i);
+  assert.match(read(href), /<svg\b/);
+});
+
+test('the judge demo is a non-submit control with a polite proof region', () => {
+  const button = html.match(/<button\b[^>]*id="demo-run"[^>]*>/)?.[0];
+  const proof = html.match(/<div\b[^>]*id="demo-proof"[^>]*>/)?.[0];
+  assert.ok(button && proof, 'judge control and proof region are present');
+  assert.match(button, /type="button"/);
+  assert.match(button, /aria-describedby="demo-note"/);
+  assert.match(proof, /aria-live="polite"/);
+  assert.match(proof, /aria-labelledby="demo-proof-title"/);
+  assert.match(proof, /aria-busy="false"/);
+});
+
 test('the page ships a restrictive Content-Security-Policy', () => {
   const m = /<meta\s+http-equiv="Content-Security-Policy"\s+content="([^"]+)"/i.exec(html);
   assert.ok(m, 'index.html carries a CSP meta');
@@ -135,6 +155,7 @@ test('the page ships a restrictive Content-Security-Policy', () => {
   assert.ok(/default-src 'none'/.test(csp), 'default-src denies everything by default');
   assert.ok(/script-src 'self'/.test(csp), 'scripts stay same origin only');
   assert.ok(!/unsafe-inline|unsafe-eval/.test(csp), 'no inline script or eval escape hatch');
+  assert.doesNotMatch(csp, /frame-ancestors|sandbox|report-uri/i, 'no unsupported meta directives');
   assert.ok(/connect-src 'self'/.test(csp), 'the checkup bench may fetch its own files and nothing else');
   assert.ok(/font-src 'self'/.test(csp) && /manifest-src 'self'/.test(csp), 'fonts and the manifest stay same origin');
   assert.ok(/object-src 'none'|default-src 'none'/.test(csp), 'plugins denied');
@@ -619,6 +640,35 @@ test('the check says all four kept once a saved copy exists', async () => {
   assert.match(rows, /You are offline right now and the book still works/);
   assert.equal(page.get('stamp').attrs['data-state'], 'yes');
   assert.equal(page.get('hero-stamp').attrs['data-state'], 'yes');
+});
+
+test('long recipe and care names remain complete and can wrap inside narrow layouts', async () => {
+  const body = styles.match(/(?:^|\n)body\s*\{([^}]+)\}/)?.[1];
+  assert.ok(body, 'body styles are present');
+  assert.match(body, /overflow-wrap:\s*anywhere;/);
+  const { page } = await boot();
+  const ingredient = 'ingredient'.repeat(10);
+  page.get('recipe-text').value = '1 cup ' + ingredient;
+  page.get('recipe-text').fire('input');
+  assert.ok(page.get('ingredient-list').innerHTML.includes(ingredient));
+  const reminder = 'reminder'.repeat(7);
+  page.get('care-name').value = reminder;
+  page.get('care-form').fire('submit');
+  assert.ok(page.get('care-items').innerHTML.includes(reminder));
+  assert.ok(page.get('care-card').innerHTML.includes(reminder));
+});
+
+test('phone tabs use compact type so labels fit the five-column 320px bar', () => {
+  assert.match(styles, /@media\s*\(max-width:\s*36rem\)\s*\{\s*\.tabs a\s*\{[^}]*font-size:\s*clamp\(0\.8125rem,\s*4vw,\s*var\(--text-sm\)\);[^}]*padding-inline:\s*0\.125rem;[^}]*overflow-wrap:\s*normal;/);
+  assert.match(styles, /\.tabs a\s*\{[^}]*flex:\s*1 1 0;[^}]*min-width:\s*0;/);
+});
+
+test('mobile grids can shrink while wide tables scroll inside their wrappers', () => {
+  const mobile = styles.match(/@media\s*\(max-width:\s*64rem\)\s*\{([^@]+)/)?.[1];
+  assert.ok(mobile, 'tablet and phone grid rules are present');
+  assert.match(mobile, /\.hero,[^{}]*\.kitchen-grid,[^{}]*\.bench-grid,[^{}]*\{\s*grid-template-columns:\s*minmax\(0,\s*1fr\);/);
+  assert.match(styles, /\.ledger-wrap\s*\{[^}]*overflow-x:\s*auto;/);
+  assert.match(styles, /\.bench-table-wrap\s*\{[^}]*overflow-x:\s*auto;/);
 });
 
 test('changing the number of people changes the amounts', async () => {
