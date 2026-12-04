@@ -688,6 +688,210 @@
     });
   }
 
+  /* ---------- the 30 second judge demo ---------- */
+
+  /* Six moves, five seconds apart. Every line is worked out by the same engine
+     and bench the rest of the page uses, on the book as it stands right now.
+     Nothing here is written ahead of time. The second press jumps to the end. */
+
+  var DEMO_MOVES = 6;
+  var DEMO_GAP_MS = 5000;
+  var demo = { run: 0, active: false, timers: [], shown: 0, checks: null };
+
+  function demoLater(fn, ms) {
+    demo.timers.push(window.setTimeout(fn, ms));
+  }
+
+  function demoPanName(pan) {
+    return pan.shape === 'round' ? pan.size + ' inch round' : pan.width + ' by ' + pan.height + ' inch';
+  }
+
+  function demoRecipe() {
+    var parsed = E.parseRecipeText(state.recipeText);
+    if (parsed.problems.length > 0) {
+      throw new Error('Line ' + parsed.problems[0].line + ' of the recipe needs fixing below first.');
+    }
+    if (parsed.items.length === 0) return 'No recipe yet. Type one ingredient on each line below and run this again.';
+    var byPan = state.scaleBy === 'pan';
+    if (byPan && lastPlan === null) throw new Error('Fill in both pans below first.');
+    var why = byPan ? 'from the new pan' : state.to + ' people instead of ' + state.from;
+    var factor = byPan ? lastPlan.recipeFactor : E.servingsFactor(state.from, state.to);
+    var scaled = E.scaleRecipeIngredients(parsed.items, factor);
+    var rounded = scaled.filter(function (item) { return item.rounded; }).length;
+    var first = scaled[0];
+    var original = E.scaleRecipeIngredients([parsed.items[0]], 1)[0];
+    return parsed.items.length + ' lines, everything times ' + E.formatMixed(factor) + ' (' + why + '). ' +
+      first.name + ': ' + original.text + ' becomes ' + first.text +
+      (first.rounded ? ', exactly ' + first.exactText : '') + '. ' + rounded + ' of ' + scaled.length +
+      ' amounts were rounded to a measure a cook can pour.';
+  }
+
+  function demoPan() {
+    var from = readPan('pf', state.panFrom);
+    var to = readPan('pt', state.panTo);
+    var plan = E.panPlan(from, to);
+    return demoPanName(from) + ' to ' + demoPanName(to) + ': times ' + E.formatMixed(plan.recipeFactor) +
+      ' keeps the batter the same depth' + (plan.snapped ? ' (rounded to a friendly measure)' : '') +
+      '. Left as written, the batter sits about ' + E.formatMixed(plan.depthWithoutScaling) + ' as deep.';
+  }
+
+  function demoBills() {
+    var people = peopleNow();
+    var result = E.settleHouseholdBills({
+      people: people,
+      expenses: state.expenses.map(function (e) {
+        return { payer: e.payer, amount: e.amount, sharedBy: e.sharedBy };
+      })
+    });
+    var plain = L ? L.greedyTransfers(L.openEntries(result)).length : result.handoffs;
+    var hands = result.transfers.length === 0 ? 'Everyone is square'
+      : result.transfers.slice(0, 2).map(function (t) { return t.from + ' hands ' + t.to + ' ' + E.formatCents(t.cents); }).join(', ') +
+        (result.transfers.length > 2 ? ' and ' + (result.transfers.length - 2) + ' more' : '');
+    return state.expenses.length + ' slips, ' + E.formatCents(result.totalCents) + ' in all, ' + people.length +
+      ' people. ' + hands + '. The book needs ' + result.handoffs + ' handoffs; the plain way needs ' + plain + '.';
+  }
+
+  function demoCare() {
+    var card = E.buildWeeklyCareCard(state.care);
+    var busiest = card.days[0];
+    var busiestCount = 0;
+    card.days.forEach(function (day) {
+      var count = day.morning.length + day.noon.length + day.evening.length + day.sundayCheck.length;
+      if (count > busiestCount) { busiestCount = count; busiest = day; }
+    });
+    return state.care.length + ' things, ' + card.tasks + ' boxes to tick across 7 days. ' +
+      (busiestCount === 0 ? 'Nothing is due this week.'
+        : busiest.name + ' is the busiest day with ' + busiestCount + '.') +
+      (card.conflicts.length > 0 ? ' ' + card.conflicts.length + ' repeats were left off the card.' : ' No repeats.');
+  }
+
+  function demoStamp() {
+    if (!L) return 'The stamp writer is resting on this page. Open the full book to see the stamp.';
+    var got = currentEntry();
+    var moved = L.stamped(L.tamperPayload(got.payload));
+    return 'Stamp ' + got.entry.hex.slice(0, 16) + '... Move one penny on one slip and it becomes ' +
+      moved.hex.slice(0, 16) + '... Nothing else on the page changes, so a copied file can be checked.';
+  }
+
+  function demoChecks() {
+    if (!L) return Promise.resolve({ text: 'The checkup bench is resting on this page, so its checks were not run here', ok: null });
+    return ensureEnv().then(function (env) {
+      env.recipeText = state.recipeText;
+      env.payload = L.bookPayload(state, bench);
+      var rows = L.selfChecks(env);
+      var ok = rows.filter(function (r) { return r.ok; }).length;
+      var firstBad = rows.filter(function (r) { return !r.ok; })[0];
+      return {
+        ok: ok === rows.length,
+        text: ok + ' of ' + rows.length + ' of the book\'s own checks pass on this page right now' +
+          (firstBad ? '. First to fail: ' + firstBad.label : '')
+      };
+    }).catch(function (err) {
+      return { ok: false, text: 'The checks could not run here: ' + err.message };
+    });
+  }
+
+  var DEMO_STEPS = [demoRecipe, demoPan, demoBills, demoCare, demoStamp];
+
+  function demoRow(n, kind, value) {
+    $('demo-step-' + n).setAttribute('data-state', kind);
+    text($('demo-value-' + n), value);
+  }
+
+  function demoVerdict() {
+    if (!demo.active || demo.shown < DEMO_MOVES || demo.checks === null) return;
+    var failed = 0;
+    var i;
+    for (i = 1; i <= DEMO_MOVES; i++) {
+      var row = $('demo-step-' + i);
+      if (row.getAttribute('data-state') === 'now') row.setAttribute('data-state', 'done');
+      if (i < DEMO_MOVES && row.getAttribute('data-state') === 'no') failed += 1;
+    }
+    var verdict = $('demo-verdict');
+    var checks = demo.checks;
+    var kept = failed === 0 && checks.ok !== false;
+    var line;
+    if (kept) {
+      line = 'Kept. Every move above was worked out by the book itself just now. ' + checks.text + '.';
+    } else {
+      var parts = [];
+      if (failed > 0) parts.push((failed === 1 ? 'One move above needs' : failed + ' moves above need') + ' a look first');
+      if (checks.ok === false) parts.push(checks.text);
+      line = 'Not yet. ' + parts.join('. ') + '.';
+    }
+    text(verdict, line);
+    verdict.setAttribute('data-state', kept ? 'yes' : 'no');
+    text($('demo-status'), 'Finished. Every number above was worked out on this page just now.');
+    endDemo();
+  }
+
+  function demoMove(n, run) {
+    if (!demo.active || run !== demo.run) return;
+    if (n < DEMO_MOVES) {
+      try {
+        demoRow(n, 'now', DEMO_STEPS[n - 1]());
+      } catch (err) {
+        demoRow(n, 'no', err.message);
+      }
+      text($('demo-status'), 'Move ' + n + ' of ' + DEMO_MOVES + ' is on the page. Next one in five seconds.');
+      demo.shown = n;
+      return;
+    }
+    demoRow(n, 'now', 'Running the same checks the tests run.');
+    demoChecks().then(function (got) {
+      if (run !== demo.run) return got;
+      demoRow(n, got.ok === false ? 'no' : 'now', got.text);
+      demo.checks = got;
+      demo.shown = n;
+      demoVerdict();
+      return got;
+    });
+  }
+
+  function endDemo() {
+    demo.active = false;
+    demo.timers.forEach(function (t) { window.clearTimeout(t); });
+    demo.timers = [];
+    text($('demo-run-text'), 'Run 30s Judge Demo');
+    text($('demo-clock'), '');
+    $('demo-proof').setAttribute('aria-busy', 'false');
+  }
+
+  /* The second press while it runs: work out whatever is left right away. */
+  function jumpDemo() {
+    if (demo.shown >= DEMO_MOVES) return;
+    var run = demo.run;
+    demo.timers.forEach(function (t) { window.clearTimeout(t); });
+    demo.timers = [];
+    var n;
+    for (n = demo.shown + 1; n <= DEMO_MOVES; n++) demoMove(n, run);
+  }
+
+  function runDemo() {
+    if (demo.active) { jumpDemo(); return; }
+    demo.run += 1;
+    demo.active = true;
+    demo.shown = 0;
+    demo.checks = null;
+    var run = demo.run;
+    var total = DEMO_MOVES * (DEMO_GAP_MS / 1000);
+    var i;
+    for (i = 1; i <= DEMO_MOVES; i++) demoRow(i, 'wait', '');
+    text($('demo-verdict'), '');
+    $('demo-verdict').setAttribute('data-state', 'wait');
+    $('demo-proof').setAttribute('aria-busy', 'true');
+    text($('demo-run-text'), 'Skip to the verdict');
+    text($('demo-status'), 'Running. Move 1 of ' + DEMO_MOVES + ' is being worked out.');
+    for (i = 1; i <= DEMO_MOVES; i++) {
+      demoLater(function (n) { return function () { demoMove(n, run); }; }(i), (i - 1) * DEMO_GAP_MS);
+    }
+    for (i = 1; i < total; i++) {
+      demoLater(function (left) { return function () {
+        if (demo.active && run === demo.run) text($('demo-clock'), (total - left) + ' seconds left');
+      }; }(i), i * 1000);
+    }
+  }
+
   /* ---------- the check ---------- */
 
   var COLOR_PROPS = [
@@ -1000,6 +1204,7 @@
       $('self-run').addEventListener('click', runSelfChecks);
     }
     $('check-again').addEventListener('click', runCheck);
+    $('demo-run').addEventListener('click', runDemo);
     $('copy-link').addEventListener('click', shareLink);
     window.addEventListener('online', function () { runCheck(); });
     window.addEventListener('offline', function () { runCheck(); });

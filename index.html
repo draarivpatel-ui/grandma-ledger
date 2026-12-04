@@ -36,6 +36,7 @@
     <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 4v16M4 12h16"></path></symbol>
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"></path><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"></path></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h15M13 6l6 6-6 6"></path></symbol>
+    <symbol id="i-play" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z"></path></symbol>
   </svg>
 
   <a class="skip no-print" href="#kitchen">Skip to the recipe scaler</a>
@@ -61,11 +62,36 @@
     <section class="hero no-print" aria-labelledby="hero-title">
       <div class="hero-copy">
         <h1 id="hero-title">A family book, kept in two crayons.</h1>
+        <p class="problem-line">Families still scale recipes in their heads, split grocery slips on the back of an envelope and keep medicine times on a fridge note, because the usual helpers want an account, a connection and a taste for computer words.</p>
         <p class="lead">Scale the recipe for the whole table, split the grocery slip down to the penny, and keep the week's medicine and plants on one card. It prints on plain paper and needs no internet.</p>
         <p class="hero-actions">
           <a class="btn primary" href="#kitchen">Scale a recipe</a>
           <a class="btn" href="#bills">Split a bill</a>
         </p>
+
+        <div class="judge" id="judge">
+          <p class="judge-actions">
+            <button type="button" class="btn primary" id="demo-run" aria-describedby="demo-note">
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-play"></use></svg>
+              <span class="btn-text" id="demo-run-text">Run 30s Judge Demo</span>
+            </button>
+            <span class="fine" id="demo-clock" aria-hidden="true"></span>
+          </p>
+          <p class="fine" id="demo-note">One press and the book works through its own sums on the page in front of you, one move every five seconds. Press again to jump straight to the verdict.</p>
+          <div class="proof" id="demo-proof" role="region" aria-labelledby="demo-proof-title" aria-live="polite" aria-busy="false">
+            <h2 id="demo-proof-title">Live proof</h2>
+            <p class="proof-status" id="demo-status">Nothing has been worked out yet. Each move lands here the moment the book finishes it.</p>
+            <ol class="proof-steps">
+              <li class="proof-step" id="demo-step-1" data-state="wait"><span class="proof-name">Scale the recipe</span><span class="proof-value" id="demo-value-1"></span></li>
+              <li class="proof-step" id="demo-step-2" data-state="wait"><span class="proof-name">Same batter, different pan</span><span class="proof-value" id="demo-value-2"></span></li>
+              <li class="proof-step" id="demo-step-3" data-state="wait"><span class="proof-name">Split the grocery slips</span><span class="proof-value" id="demo-value-3"></span></li>
+              <li class="proof-step" id="demo-step-4" data-state="wait"><span class="proof-name">Keep the week on one card</span><span class="proof-value" id="demo-value-4"></span></li>
+              <li class="proof-step" id="demo-step-5" data-state="wait"><span class="proof-name">Stamp the numbers</span><span class="proof-value" id="demo-value-5"></span></li>
+              <li class="proof-step" id="demo-step-6" data-state="wait"><span class="proof-name">The book checks itself</span><span class="proof-value" id="demo-value-6"></span></li>
+            </ol>
+            <p class="proof-verdict" id="demo-verdict" data-state="wait"></p>
+          </div>
+        </div>
         <p class="promise">Made to follow four of Grandma's demands. Two colors. Works without internet. Nothing borrowed. Plain English.</p>
       </div>
 

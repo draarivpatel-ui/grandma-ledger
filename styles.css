@@ -198,6 +198,70 @@ main { display: block; }
   font-size: var(--text-sm);
   color: var(--ink-75);
 }
+.problem-line {
+  margin-top: var(--space-md);
+  max-width: var(--measure);
+  padding-left: var(--space-sm);
+  border-left: var(--rule-heavy) solid var(--ink);
+  font-size: var(--text-base);
+  font-weight: 700;
+  line-height: 1.45;
+}
+.hero .lead { margin-top: var(--space-sm); }
+
+/* ---------- the judge demo ---------- */
+
+.judge {
+  display: grid;
+  gap: var(--space-xs);
+  justify-items: start;
+  max-width: var(--measure);
+  margin-top: var(--space-lg);
+}
+.judge-actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-xs) var(--space-sm); }
+#demo-clock:empty { display: none; }
+.proof {
+  display: grid;
+  gap: var(--space-xs);
+  width: 100%;
+  margin-top: var(--space-sm);
+  padding: var(--space-md);
+  border: var(--rule) solid var(--ink);
+  background-color: var(--paper);
+  box-shadow: var(--press) var(--press) 0 var(--ink);
+}
+.proof h2 { font-size: var(--text-h3); }
+.proof-status { font-weight: 650; }
+.proof-steps { border-top: var(--rule) solid var(--ink); }
+.proof-step {
+  display: grid;
+  grid-template-columns: minmax(9rem, 14rem) minmax(0, 1fr);
+  gap: var(--space-3xs) var(--space-sm);
+  align-items: baseline;
+  padding: var(--space-xs) 0;
+  border-bottom: var(--rule-thin) solid var(--ink-25);
+}
+.proof-name { font-weight: 750; }
+.proof-value {
+  font-family: var(--font-mono);
+  font-size: var(--text-sm);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.proof-step[data-state="wait"] .proof-name { color: var(--ink-60); }
+.proof-step[data-state="now"] { background-color: var(--ink-07); }
+.proof-step[data-state="done"] .proof-name::before { content: "Kept. "; }
+.proof-step[data-state="no"] .proof-name::before { content: "Needs a look. "; }
+.proof-verdict {
+  margin-top: var(--space-2xs);
+  font-family: var(--font-display);
+  font-size: var(--text-h3);
+  font-weight: 650;
+  line-height: 1.2;
+}
+.proof-verdict:empty { display: none; }
+.proof-verdict[data-state="yes"] { text-decoration: underline; text-decoration-thickness: var(--rule); text-decoration-color: var(--ink); }
+.proof-verdict[data-state="no"] { text-decoration: line-through; text-decoration-thickness: var(--rule); }
 
 .hero-page { position: relative; rotate: 1.2deg; margin-bottom: 5rem; }
 .hero-page-inner {
@@ -731,6 +795,8 @@ table, thead, tbody, tfoot, tr { border-color: currentColor; }
   .stamp-small .stamp-title { font-size: 1.15rem; }
   .hero-page .stamp-small { right: var(--space-xs); width: 7.5rem; }
   .hero-foot { max-width: 52%; }
+  .proof { padding: var(--space-sm); }
+  .proof-step { grid-template-columns: minmax(0, 1fr); }
   .pan-band { padding: var(--space-sm); }
   .pan-figure { padding: var(--space-3xs); }
   .pan-figure .fig-label { font-size: 22px; }

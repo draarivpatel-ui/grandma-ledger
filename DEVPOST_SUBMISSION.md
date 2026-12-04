@@ -11,6 +11,17 @@ Two-Crayon Kitchen & Bill Book is an offline family ledger that scales recipes i
 
 ## 60-second judge demo script
 
+**One click, 30 seconds.** The problem statement sits at the top of the page: families still scale recipes in their heads, split grocery slips on the back of an envelope and keep medicine times on a fridge note, because the usual helpers want an account, a connection and a taste for computer words. Under it, press **Run 30s Judge Demo** once. The **Live proof** card fills in one move every five seconds, and every line is worked out by the book's own engine on the book as it stands on the page, not read from a prepared list:
+
+1. **Scale the recipe.** The live factor, the first ingredient before and after, and how many amounts were rounded to a measure a cook can pour.
+2. **Same batter, different pan.** The two pans on the page, the factor that keeps the batter the same depth, and how deep it sits if the recipe is left as written.
+3. **Split the grocery slips.** The slip count and total in whole cents, the first handoffs, and the book's fewest handoffs set against the plain greedy way.
+4. **Keep the week on one card.** The number of boxes to tick across seven days, the busiest day, and any repeats left off.
+5. **Stamp the numbers.** The stamp of the book right now, and the different stamp one moved penny produces.
+6. **The book checks itself.** How many of the book's own live checks pass on this page at that moment, naming the first to fail if any.
+
+The card ends with a verdict, **Kept** or **Not yet**, computed from those six moves. A second press on the button jumps straight to the verdict. The card is a polite live region, so a screen reader hears each move as it lands. The manual walk-through below covers the same ground for anyone who wants to drive the page by hand.
+
 1. **0 to 10 seconds, the promise:** Open the live demo. Point to the two-crayon page and the banana bread sample, where flour is shown as about 2 2/3 cups with exactly 2 5/8 cups underneath. The promise is exact math that still reads like a kitchen note.
 2. **10 to 22 seconds, scale a recipe:** In **Scale the family recipe**, the sample starts with **Everything times 1 1/2, 6 people instead of 4.** Change **Cooking for (people)** from 6 to 8. The readout becomes **Everything times 2, 8 people instead of 4**, and the flour line becomes 3 1/2 cups.
 3. **22 to 30 seconds, use the pan answer:** In **Same batter, different pan**, the sample compares a 9 by 5 rectangle with an 8 by 8 square. Click **Use this scale for the recipe above**; the recipe readout changes to **Everything times 1 3/8, from the new pan.**
@@ -42,6 +53,7 @@ Exactness was the central challenge. Decimal floating-point output is unacceptab
 - The documented suite contains 503 tests across the engine, page smoke tests, and checkup bench.
 - The documented planted-defect audit catches all 96 possible mutations in the math engine.
 - The page reads its own files and runs live checks for the two-color, offline, no-library, and plain-English promises.
+- A one-button 30 second judge demo sits above the fold. It drives the same engine and checkup bench as the rest of the page and reports real computed amounts, handoffs, the stamp, and the live check count in a polite live region, with a verdict that changes if the book on the page changes.
 - Recipes, bills, care items, share links, exports, and the checkup bench all work in one static page.
 - The service worker keeps the font, icon, style, script, and page files available after the first visit.
 
