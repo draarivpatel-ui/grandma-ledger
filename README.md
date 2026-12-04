@@ -2,7 +2,9 @@
 
 A recipe scaler, a grocery and bill splitter, and a weekly care card for medicine, plants and pantry shelves. It is printed in two colors, works with no internet, borrows no libraries, and is written in plain English.
 
-Live at https://aariv.xyz/grandma-ledger/
+**Live demo:** [https://aariv.xyz/grandma-ledger/](https://aariv.xyz/grandma-ledger/)
+
+**Submission guide:** [DEVPOST_SUBMISSION.md](DEVPOST_SUBMISSION.md)
 
 It was built to follow four of the demands on Hack Club's Help Grandma Out (https://grandma.hackclub.com/). It is not an official entry. See "About Help Grandma Out" below before anyone treats it as one.
 
@@ -29,7 +31,7 @@ It was built to follow four of the demands on Hack Club's Help Grandma Out (http
 
 The math lives in `js/engine.js`, which runs both in the page and in Node, so the same code is tested and shipped.
 
-## Run it
+## Quick start
 
 Any plain file server works. For example:
 
@@ -39,7 +41,7 @@ python3 -m http.server 8080
 
 then open http://127.0.0.1:8080/. Open it once while connected so the saved copy is made, then try it with the connection off.
 
-## Test it
+## Verification
 
 ```
 npm test
