@@ -324,7 +324,7 @@ test('package.json lists no libraries of any kind', () => {
   assert.deepEqual(pkg.dependencies, {});
   assert.deepEqual(pkg.devDependencies, {});
   assert.equal(pkg.license, 'MIT');
-  assert.equal(pkg.scripts.test, 'node --test tests/book-lab.test.js tests/dom-smoke.test.js tests/engine.test.js');
+  assert.equal(pkg.scripts.test, 'node --test tests/book-lab.test.js tests/dom-smoke.test.js tests/engine.test.js tests/social-metadata.test.js');
   assert.ok(!pkg.scripts.test.split(/\s+/).includes('tests/'), 'test runner must name files for Node 22 and 24');
   assert.equal(fs.existsSync(path.join(ROOT, 'node_modules')), false);
   assert.equal(fs.existsSync(path.join(ROOT, 'package-lock.json')), false);

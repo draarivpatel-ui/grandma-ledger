@@ -954,12 +954,13 @@
   }
 
   /* The words a visitor can read or hear: page text plus labels. Machine
-     directives like an http-equiv meta are not words a visitor hears. */
+     metadata such as social-card URLs and http-equiv directives is not words
+     a visitor hears. */
   function visibleText(html) {
     var text = String(html)
       .replace(/<!--[\s\S]*?-->/g, ' ')
       .replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ')
-      .replace(/<meta\b[^>]*\bhttp-equiv\b[^>]*>/gi, ' ');
+      .replace(/<meta\b[^>]*>/gi, ' ');
     var labels = [];
     var attr = /\b(?:aria-label|title|alt|placeholder|content)\s*=\s*"([^"]*)"/gi;
     var m;

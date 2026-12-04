@@ -763,12 +763,12 @@ test('auditLibraries wants an empty package and no imports', () => {
   assert.equal(E.auditLibraries({}, { 'a.js': 'const ok = 1;' }).length, 0);
 });
 
-test('visibleText gathers words and labels but not markup or hidden code', () => {
-  const html = '<style>.a{color:red}</style><h1>Hello &amp; welcome</h1><svg><text>nope</text></svg><script>var x = 1</script><button aria-label="Close it">x</button><!-- note -->';
+test('visibleText gathers words and labels but not markup, hidden code or machine metadata', () => {
+  const html = '<meta property="og:image" content="https://example.invalid/card.png"><style>.a{color:red}</style><h1>Hello &amp; welcome</h1><svg><text>nope</text></svg><script>var x = 1</script><button aria-label="Close it">x</button><!-- note -->';
   const text = E.visibleText(html);
   assert.match(text, /Hello & welcome/);
   assert.match(text, /Close it/);
-  assert.equal(/color:red|var x|nope|note/.test(text), false);
+  assert.equal(/color:red|var x|nope|note|https|card\.png/.test(text), false);
 });
 
 test('findJargon catches hard computer words but not look alikes', () => {
